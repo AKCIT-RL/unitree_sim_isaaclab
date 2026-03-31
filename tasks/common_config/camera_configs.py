@@ -87,6 +87,29 @@ class CameraPresets:
     def g1_front_camera(cls) -> CameraCfg:
         """front camera configuration"""
         return CameraBaseCfg.get_camera_config()
+    
+    @classmethod
+    def g1_head_camera_left(cls) -> CameraCfg:
+        return CameraBaseCfg.get_camera_config(
+            prim_path="/World/envs/env_.*/Robot/d435_link/front_cam_left",
+            # Y positivo = Esquerda (Move +3.25cm)
+            pos_offset=(0.0, 0.0345, 0.0), 
+            rot_offset=(0.5, -0.5, 0.5, -0.5),
+            height=480,
+            width=640
+        )
+
+    @classmethod
+    def g1_head_camera_right(cls) -> CameraCfg:
+        return CameraBaseCfg.get_camera_config(
+            prim_path="/World/envs/env_.*/Robot/d435_link/front_cam_right",
+            # Y negativo = Direita (Move -3.25cm)
+            pos_offset=(0.0, -0.0345, 0.0),
+            rot_offset=(0.5, -0.5, 0.5, -0.5),
+            height=480,
+            width=640
+        )
+
     @classmethod
     def h12_front_camera(cls) -> CameraCfg:
         """front camera configuration"""

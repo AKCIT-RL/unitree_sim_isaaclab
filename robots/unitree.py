@@ -691,7 +691,8 @@ G129_CFG_WITH_DEX1_WHOLEBODY = ArticulationCfg(
             velocity_limit=None,  # set the velocity limit to 0
             stiffness=800.0,    # increase the stiffness (kp)
             damping=3.0,        # increase the damping (kd)
-            friction=200.0,
+            # friction=200.0,   - original
+            friction=0.0,      # teste - set friction to 0 to avoid simulation instability caused by high stiffness and damping
             armature=None,
         ),
     },

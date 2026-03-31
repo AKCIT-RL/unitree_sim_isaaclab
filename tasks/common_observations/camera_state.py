@@ -110,6 +110,25 @@ def get_camera_image(
 
     camera_keys = _camera_cache['camera_keys']
     # Head camera (front camera)
+
+    # ========================================================
+    # INJEÇÃO DA VISÃO ESTÉREO (VR)
+    # ========================================================
+    if "head_camera_left" in camera_keys:
+        left_img_tensor = env.scene["head_camera_left"].data.output["rgb"][0]
+        if left_img_tensor.device.type == 'cpu':
+            images["head_camera_left"] = left_img_tensor.numpy()
+        else:
+            images["head_camera_left"] = left_img_tensor.cpu().numpy()
+            
+    if "head_camera_right" in camera_keys:
+        right_img_tensor = env.scene["head_camera_right"].data.output["rgb"][0]
+        if right_img_tensor.device.type == 'cpu':
+            images["head_camera_right"] = right_img_tensor.numpy()
+        else:
+            images["head_camera_right"] = right_img_tensor.cpu().numpy()
+    # ========================================================
+    
     if "front_camera" in camera_keys:
         head_image = env.scene["front_camera"].data.output["rgb"][0]  # [batch, height, width, 3]
 

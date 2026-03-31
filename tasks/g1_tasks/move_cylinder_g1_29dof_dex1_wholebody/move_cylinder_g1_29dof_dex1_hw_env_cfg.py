@@ -44,10 +44,13 @@ class ObjectTableSceneCfg(TableCylinderSceneCfgWH):
 
     contact_forces = ContactSensorCfg(prim_path="/World/envs/env_.*/Robot/.*", history_length=10, track_air_time=True, debug_vis=False)
     # 6. add camera configuration 
-    front_camera = CameraPresets.g1_front_camera()
-    left_wrist_camera = CameraPresets.left_gripper_wrist_camera()
-    right_wrist_camera = CameraPresets.right_gripper_wrist_camera()
-    robot_camera = CameraPresets.g1_world_camera()
+    #front_camera = CameraPresets.g1_front_camera()
+    head_camera_left = CameraPresets.g1_head_camera_left()
+    head_camera_right = CameraPresets.g1_head_camera_right()
+
+    #left_wrist_camera = CameraPresets.left_gripper_wrist_camera()
+    #right_wrist_camera = CameraPresets.right_gripper_wrist_camera()
+    #robot_camera = CameraPresets.g1_world_camera()
 ##
 # MDP settings
 ##
