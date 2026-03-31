@@ -125,3 +125,8 @@ assets
 
 ${data}
 *.etli
+
+###################################
+# custom map directory
+
+custom_map
