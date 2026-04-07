@@ -42,9 +42,11 @@ class ObjectTableSceneCfg(TableCylinderSceneCfg):
 
 
     # 6. add camera configuration 
-    front_camera = CameraPresets.g1_front_camera()
-    left_wrist_camera = CameraPresets.left_gripper_wrist_camera()
-    right_wrist_camera = CameraPresets.right_gripper_wrist_camera()
+    # front_camera = CameraPresets.g1_front_camera()
+    # left_wrist_camera = CameraPresets.left_gripper_wrist_camera()
+    # right_wrist_camera = CameraPresets.right_gripper_wrist_camera()
+    head_camera_left = CameraPresets.g1_head_camera_left()
+    head_camera_right = CameraPresets.g1_head_camera_right()
 
 ##
 # MDP settings

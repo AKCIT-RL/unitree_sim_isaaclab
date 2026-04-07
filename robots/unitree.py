@@ -317,7 +317,7 @@ G129_CFG_WITH_DEX1_BASE_FIX = ArticulationCfg(
             velocity_limit=None,  # set the velocity limit to 0
             stiffness=800.0,    # increase the stiffness (kp)
             damping=3.0,        # increase the damping (kd)
-            friction=200.0,
+            friction=0.0,
             armature=None,
         ),
 

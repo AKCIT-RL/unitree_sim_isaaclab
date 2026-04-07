@@ -47,16 +47,15 @@ class ObjectTableSceneCfg(CustomMapSceneCfg):
 
     # G1 29-DoF wholebody robot with dex1 hands
     robot: ArticulationCfg = G1RobotPresets.g1_29dof_dex1_wholebody(
-        init_pos=(0.0, 0.0, 0.9),
-        init_rot=(1, 0, 0, 0),
+        init_pos=(0.0, -3.0, 0.8), # Ajustado para nascer perto dos carrinhos [cite: 12]
+        init_rot=(1.0, 0.0, 0.0, 0.0),
     )
 
     # Contact sensor for detecting collisions and interactions
     contact_forces = ContactSensorCfg(
-        prim_path="/World/envs/env_.*/Robot/.*",
+        prim_path="{ENV_REGEX_NS}/Robot/.*",
+        update_period=0.0, # Sincronizado com o passo da física
         history_length=10,
-        track_air_time=True,
-        debug_vis=False,
     )
 
     # Stereo vision: left camera
@@ -169,9 +168,9 @@ class CustomMapG129Dex1WholebodyEnvCfg(ManagerBasedRLEnvCfg):
 
     # 1. Scene settings
     scene: ObjectTableSceneCfg = ObjectTableSceneCfg(
-        num_envs=1,  # Single environment for manipulation tasks
-        env_spacing=2.5,  # Space between parallel environments
-        replicate_physics=True,  # Enable physics replication across envs
+        num_envs=1, # Pode aumentar para treinamento paralelo
+        env_spacing=5.0,
+        replicate_physics=True,
     )
 
     # 2. Basic settings
@@ -198,16 +197,17 @@ class CustomMapG129Dex1WholebodyEnvCfg(ManagerBasedRLEnvCfg):
 
         # Render and physics configuration
         self.sim.render_interval = self.decimation
-        self.sim.physx.bounce_threshold_velocity = 0.01
-        self.sim.physx.gpu_found_lost_aggregate_pairs_capacity = 1024 * 1024 * 4
-        self.sim.physx.gpu_total_aggregate_pairs_capacity = 16 * 1024
-        self.sim.physx.friction_correlation_distance = 0.00625
+        # self.sim.physx.bounce_threshold_velocity = 0.01
+        self.sim.physx.gpu_found_lost_aggregate_pairs_capacity = 2**22
+        self.sim.physx.gpu_total_aggregate_pairs_capacity = 2**14
+        self.sim.physx.enable_ccd = True
+        # self.sim.physx.friction_correlation_distance = 0.00625
 
         # Physics material properties
-        self.sim.physics_material.static_friction = 1.0
-        self.sim.physics_material.dynamic_friction = 1.0
-        self.sim.physics_material.friction_combine_mode = "max"
-        self.sim.physics_material.restitution_combine_mode = "max"
+        # self.sim.physics_material.static_friction = 1.0
+        # self.sim.physics_material.dynamic_friction = 1.0
+        # self.sim.physics_material.friction_combine_mode = "max"
+        # self.sim.physics_material.restitution_combine_mode = "max"
 
         # Event manager for custom reset logic
         self.event_manager = SimpleEventManager()
