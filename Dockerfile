@@ -8,6 +8,12 @@ ENV TZ=Asia/Shanghai
 ENV CONDA_DIR=/opt/conda
 ENV PATH=$CONDA_DIR/bin:$PATH
 
+# Omniverse / Isaac Sim EULA — non-interactive (pip install isaacsim + isaaclab.sh).
+# https://docs.isaacsim.omniverse.nvidia.com/latest/installation/install_python.html
+ENV OMNI_KIT_ACCEPT_EULA=YES
+ENV ACCEPT_EULA=Y
+ENV PRIVACY_CONSENT=Y
+
 # 设置 HTTP/HTTPS 代理（可选）
 ARG http_proxy
 ARG https_proxy
@@ -58,7 +64,7 @@ RUN pip install "isaacsim[all,extscache]==5.1.0" --extra-index-url https://pypi.
 RUN mkdir -p /home/code
 WORKDIR /home/code
 
-# 克隆并安装 IsaacLab
+# 克隆并安装 IsaacLab（Docker 中 /.dockerenv 存在时 isaaclab.sh 会跳过 VSCode EULA）
 RUN git clone https://github.com/isaac-sim/IsaacLab.git && \
     cd IsaacLab && \
     ./isaaclab.sh --install
@@ -96,6 +102,13 @@ ENV PATH=$CONDA_DIR/bin:$PATH
 # 禁止 Isaac Sim 自动启动
 ENV OMNI_KIT_ALLOW_ROOT=1
 ENV OMNI_KIT_DISABLE_STARTUP=1
+
+# Omniverse / Isaac Sim EULA — non-interactive (Docker build has no TTY).
+# See: https://docs.isaacsim.omniverse.nvidia.com/latest/installation/install_python.html
+# Isaac Lab containers: https://isaac-sim.github.io/IsaacLab/main/source/deployment/docker.html
+ENV OMNI_KIT_ACCEPT_EULA=YES
+ENV ACCEPT_EULA=Y
+ENV PRIVACY_CONSENT=Y
 
 # 安装运行时依赖
 RUN apt-get update && apt-get install -y --no-install-recommends \
