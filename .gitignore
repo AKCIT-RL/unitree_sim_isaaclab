@@ -28,6 +28,8 @@ share/python-wheels/
 .installed.cfg
 *.egg
 MANIFEST
+pick_cylinder_manipulation
+checkpoints
 
 # ================================
 # env
