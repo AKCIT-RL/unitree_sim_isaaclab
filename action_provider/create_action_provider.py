@@ -4,6 +4,7 @@ from action_provider.action_provider_dds import DDSActionProvider
 from action_provider.action_provider_replay import FileActionProviderReplay
 
 from action_provider.action_provider_wh_dds import DDSRLActionProvider
+from action_provider.action_provider_psi0 import Psi0ActionProvider
 from pathlib import Path
 
 
@@ -21,6 +22,8 @@ def create_action_provider(env,args):
         )
     elif args.action_source == "replay":
         return FileActionProviderReplay(env=env,args_cli=args)
+    elif args.action_source == "psi0":
+        return Psi0ActionProvider(env=env, args_cli=args)
     else:
         print(f"unknown action source: {args.action_source}")
         return None

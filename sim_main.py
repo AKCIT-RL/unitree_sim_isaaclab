@@ -25,9 +25,26 @@ from dds.dds_create import create_dds_objects,create_dds_objects_replay
 # add command line arguments
 parser = argparse.ArgumentParser(description="Unitree Simulation")
 parser.add_argument("--task", type=str, default="Isaac-PickPlace-G129-Head-Waist-Fix", help="task name")
-parser.add_argument("--action_source", type=str, default="dds", 
-                   choices=["dds", "file", "trajectory", "policy", "replay","dds_wholebody"], 
-                   help="Action source")
+parser.add_argument("--action_source", type=str, default="dds",
+                   choices=["dds", "file", "trajectory", "policy", "replay", "dds_wholebody", "psi0"],
+                   help="Action source: 'psi0' queries a remote Psi0 FastAPI server for joint actions")
+
+# ── Psi0 integration ──────────────────────────────────────────────────────────
+parser.add_argument("--psi0_server_url", type=str, default="",
+                   help="URL of the Psi0 policy server (e.g. http://localhost:22085). "
+                        "Overrides the PSI0_SERVER_URL environment variable.")
+parser.add_argument("--task_instruction", type=str, default="",
+                   help="Natural-language task instruction sent to the Psi0 model. "
+                        "Defaults to the --task value if not set.")
+parser.add_argument("--psi0_camera_key", type=str, default="observation.images.egocentric",
+                   help="LeRobot camera key used during Psi0 training (must match training data).")
+parser.add_argument("--psi0_arm_action_dim", type=int, default=14,
+                   help="Number of arm-joint dimensions in the Psi0 action vector (default: 14).")
+parser.add_argument("--psi0_action_repeat", type=int, default=1,
+                   help="How many sim steps to repeat each Psi0 action (default: 1). "
+                        "Set to round(sim_hz / policy_hz) for correct temporal scaling, "
+                        "e.g. 3 for 100 Hz sim / 30 Hz policy.")
+# ─────────────────────────────────────────────────────────────────────────────
 
 
 parser.add_argument("--robot_type", type=str, default="g129", help="robot type")
