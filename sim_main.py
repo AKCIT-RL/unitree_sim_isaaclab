@@ -51,6 +51,30 @@ parser.add_argument("--enable_profiling", action="store_true", default=True, hel
 parser.add_argument("--profile_interval", type=int, default=500, help="performance analysis report interval (steps)")
 
 parser.add_argument("--model_path", type=str, default="assets/model/policy.onnx", help="model path")
+parser.add_argument(
+    "--policy",
+    type=str,
+    default="",
+    help="path to BC policy .pth (when action_source=policy)",
+)
+parser.add_argument(
+    "--policy_checkpoint",
+    type=str,
+    default="",
+    help="alias for --policy",
+)
+parser.add_argument(
+    "--policy_profile",
+    type=str,
+    default=None,
+    help="optional profile key when default for --task is missing (see policy_profiles/)",
+)
+parser.add_argument(
+    "--policy_device",
+    type=str,
+    default=None,
+    help="torch device for BC inference (default: same as env, e.g. cuda:0 or cpu)",
+)
 parser.add_argument("--reward_interval", type=int, default=10, help="step interval for reward calculation")
 parser.add_argument("--enable_wholebody_dds", action="store_true", default=False, help="enable wh dds")
 
@@ -88,6 +112,12 @@ else:
 if args_cli.enable_dex3_dds and args_cli.enable_dex1_dds and args_cli.enable_inspire_dds:
     print("Error: enable_dex3_dds and enable_dex1_dds and enable_inspire_dds cannot be enabled at the same time")
     print("Please select one of the options")
+    sys.exit(1)
+
+if str(args_cli.policy_checkpoint).strip() and not str(args_cli.policy).strip():
+    args_cli.policy = args_cli.policy_checkpoint
+if args_cli.action_source == "policy" and not str(args_cli.policy).strip():
+    print("Error: --policy /path/to/policy.pth is required when --action_source policy")
     sys.exit(1)
 
 
@@ -406,7 +436,11 @@ def main():
     print(f"\ncreate action provider: {args_cli.action_source}...")
     try:
         print(f"args_cli.task: {args_cli.task}")
-        if not args_cli.replay_data and ("Wholebody" in args_cli.task or args_cli.enable_wholebody_dds):
+        if (
+            not args_cli.replay_data
+            and args_cli.action_source != "policy"
+            and ("Wholebody" in args_cli.task or args_cli.enable_wholebody_dds)
+        ):
             args_cli.action_source = "dds_wholebody"
             args_cli.enable_wholebody_dds = True
             control_config.use_rl_action_mode = True
