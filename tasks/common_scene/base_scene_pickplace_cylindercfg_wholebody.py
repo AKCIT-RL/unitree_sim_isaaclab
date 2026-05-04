@@ -27,6 +27,8 @@ class TableCylinderSceneCfgWH(InteractiveSceneCfg): # inherit from the interacti
         ),
         spawn=UsdFileCfg(
             usd_path=f"{project_root}/assets/objects/small_warehouse/small_warehouse_digital_twin.usd",
+            rigid_props=sim_utils.RigidBodyPropertiesCfg(kinematic_enabled=True),
+            collision_props=sim_utils.CollisionPropertiesCfg(),
         ),
     )
 
@@ -39,6 +41,7 @@ class TableCylinderSceneCfgWH(InteractiveSceneCfg): # inherit from the interacti
         spawn=UsdFileCfg(
             usd_path=f"{project_root}/assets/objects/PackingTable_2/PackingTable.usd",    # table model file
             rigid_props=sim_utils.RigidBodyPropertiesCfg(kinematic_enabled=True),    # set to kinematic object
+            collision_props=sim_utils.CollisionPropertiesCfg(),
         ),
     )
 
@@ -49,6 +52,7 @@ class TableCylinderSceneCfgWH(InteractiveSceneCfg): # inherit from the interacti
         spawn=UsdFileCfg(
             usd_path=f"{project_root}/assets/objects/PackingTable/PackingTable.usd",    # table model file
             rigid_props=sim_utils.RigidBodyPropertiesCfg(kinematic_enabled=True),    # set to kinematic object
+            collision_props=sim_utils.CollisionPropertiesCfg(),
         ),
     )
     # # Object

@@ -16,7 +16,7 @@ from isaaclab.managers import TerminationTermCfg as DoneTerm
 from isaaclab.managers import RewardTermCfg as RewTerm
 from isaaclab.utils import configclass
 from isaaclab.assets import ArticulationCfg
-from isaaclab.sensors import ContactSensorCfg
+from isaaclab.sensors import ContactSensorCfg, ImuCfg, RayCasterCfg, patterns as sensor_patterns
 from . import mdp
 # use Isaac Lab native event system
 
@@ -48,6 +48,32 @@ class ObjectTableSceneCfg(TableCylinderSceneCfgWH):
     left_wrist_camera = CameraPresets.left_gripper_wrist_camera()
     right_wrist_camera = CameraPresets.right_gripper_wrist_camera()
     robot_camera = CameraPresets.g1_world_camera()
+    # 7. add lidar and imu configuration 
+    lidar = RayCasterCfg(
+        prim_path="{ENV_REGEX_NS}/Robot/head_link",
+        update_period=0.1,
+        offset=RayCasterCfg.OffsetCfg(pos=(0.0, 0.0, 0.0), rot=(1.0, 0.0, 0.0, 0.0)),
+        pattern_cfg=sensor_patterns.LidarPatternCfg(
+            channels=64,
+            vertical_fov_range=(-30.0, 30.0),
+            horizontal_fov_range=(-180.0, 180.0),
+            horizontal_res=0.5,
+        ),
+        debug_vis=True,
+        mesh_prim_paths=[
+            "{ENV_REGEX_NS}/Room/Structure/walls",
+            "{ENV_REGEX_NS}/Room/Structure/floor",
+            "{ENV_REGEX_NS}/Room/Structure/doors",
+            "{ENV_REGEX_NS}/Room/Assets/gate",
+            "{ENV_REGEX_NS}/PackingTable.*",
+            "{ENV_REGEX_NS}/Object",
+            "/World/defaultGroundPlane"
+        ],
+    )
+    imu = ImuCfg(
+        prim_path="{ENV_REGEX_NS}/Robot/torso_link",
+        update_period=0.01,
+    )
 ##
 # MDP settings
 ##

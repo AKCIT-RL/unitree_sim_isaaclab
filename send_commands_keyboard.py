@@ -11,6 +11,8 @@ import threading
 import math
 import numpy as np
 import time
+import sys
+import termios
 from pynput import keyboard
 
 
@@ -115,7 +117,6 @@ class KeyboardController:
                     if key_char in self.key_states:
                         if self.key_states[key_char]:
                             self.key_states[key_char] = False
-                            print(f"[KEY] {key_char.upper()}: release")
                             
             except AttributeError:
                 # handle special keys
@@ -264,6 +265,13 @@ if __name__ == "__main__":
         publisher = ChannelPublisher("rt/run_command/cmd", String_)
         publisher.Init()
         print("DDS communication initialized")
+
+        # Disable terminal echo
+        fd = sys.stdin.fileno()
+        old_settings = termios.tcgetattr(fd)
+        new_settings = termios.tcgetattr(fd)
+        new_settings[3] = new_settings[3] & ~termios.ECHO
+        termios.tcsetattr(fd, termios.TCSADRAIN, new_settings)
         
         print("initializing keyboard controller...")
         keyboard_controller = KeyboardController()
@@ -303,5 +311,8 @@ if __name__ == "__main__":
         print(f"\nprogram error: {e}")
         if 'keyboard_controller' in locals():
             keyboard_controller.stop()
+    finally:
+        if 'old_settings' in locals():
+            termios.tcsetattr(fd, termios.TCSADRAIN, old_settings)
     
     print("program ended") 

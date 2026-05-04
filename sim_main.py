@@ -446,6 +446,15 @@ def main():
         controller.start()
         print("========= start controller success =========")
         
+        # initialize sensor publisher (via DDS)
+        sensor_pub = None
+        try:
+            from dds.sensor_dds_publisher import SensorDdsPublisher
+            sensor_pub = SensorDdsPublisher()
+            print("========= Sensor DDS publisher initialized =========")
+        except Exception as e:
+            print(f"Failed to initialize Sensor DDS publisher: {e}")
+        
         # main loop - execute in main thread to support rendering
         last_stats_time = time.time()
         loop_start_time = time.time()
@@ -462,19 +471,16 @@ def main():
                 current_time = time.time()
                 loop_count += 1
                 if not args_cli.replay_data:
-                    try:
-                        env_state = env.scene.get_state()
-                        env_state_json =  sim_state_to_json(env_state)
-                        sim_state = {"init_state":env_state_json,"task_name":args_cli.task}
-                    except Exception as e:
-                        print(f"Failed to get env state: {e}")
-                        raise e
-                    try:
-                    # sim_state = json.dumps(sim_state)
-                        sim_state_dds.write_sim_state_data(sim_state)
-                    except Exception as e:
-                        print(f"Failed to write sim state: {e}")
-                        raise e
+                    if loop_count % 20 == 0:
+                        try:
+                            env_state = env.scene.get_state()
+                            env_state_json =  sim_state_to_json(env_state)
+                            sim_state = {"init_state":env_state_json,"task_name":args_cli.task}
+                            sim_state_dds.write_sim_state_data(sim_state)
+                        except Exception as e:
+                            print(f"Failed to get or write env state: {e}")
+                            raise e
+                    
                     try:
                         reset_pose_cmd = reset_pose_dds.get_reset_pose_command()
                     except Exception as e:
@@ -534,6 +540,33 @@ def main():
                 
                 # execute control step (in main thread, support rendering)
                 controller.step()
+
+                # Publish sensors to DDS
+                if sensor_pub:
+                    try:
+                        quat_w = acc_b = gyro_b = root_pos_w = None
+                        if "imu" in env.scene.keys():
+                            imu_data = env.scene["imu"].data
+                            quat_w = imu_data.quat_w[0].cpu().numpy()
+                            acc_b = imu_data.lin_acc_b[0].cpu().numpy()
+                            gyro_b = imu_data.ang_vel_b[0].cpu().numpy()
+                        
+                        if "robot" in env.scene.keys():
+                            root_pos_w = env.scene["robot"].data.root_pos_w[0].cpu().numpy()
+
+                        if quat_w is not None:
+                            sensor_pub.publish_imu(quat_w, acc_b, gyro_b, root_pos_w)
+
+                        if loop_count % 5 == 0:
+                            lidar_points = None
+                            if "lidar" in env.scene.keys():
+                                lidar_points = env.scene["lidar"].data.ray_hits_w[0].cpu().numpy()
+                            
+                            if lidar_points is not None:
+                                sensor_pub.publish(lidar_points, quat_w, acc_b, gyro_b, root_pos_w)
+                                
+                    except Exception as e:
+                        pass
 
                 # print statistics and loop frequency periodically
                 if current_time - last_stats_time >= args_cli.stats_interval:
