@@ -1,62 +1,17 @@
-"""Agrega sim_state.task_name em todos os episódios do dataset."""
+"""Agrega informa\u00e7\u00f5es de tasks/epis\u00f3dios do dataset LeRobot v2.1."""
 
 from __future__ import annotations
 
 import argparse
-import json
-from collections import Counter
 from pathlib import Path
 
+from bc_policy_analysis.lerobot_dataset import (
+    aggregate_task_frame_counts,
+    load_episodes,
+    load_info,
+    load_tasks,
+)
 from bc_policy_analysis.paths import default_dataset_dir, default_repo_root
-
-
-def extract_task_name(sim_state: object) -> str | None:
-    if sim_state is None:
-        return None
-    if isinstance(sim_state, str):
-        try:
-            sim_state = json.loads(sim_state)
-        except json.JSONDecodeError:
-            return None
-    if not isinstance(sim_state, dict):
-        return None
-    return sim_state.get("task_name")
-
-
-def iter_episode_jsons(dataset_dir: Path) -> list[Path]:
-    if not dataset_dir.is_dir():
-        return []
-    out: list[Path] = []
-    for child in sorted(dataset_dir.iterdir()):
-        if child.is_dir() and child.name.startswith("episode_"):
-            p = child / "data.json"
-            if p.is_file():
-                out.append(p)
-    return out
-
-
-def aggregate_task_names(dataset_dir: Path) -> tuple[Counter, list[tuple[str, Counter, int]], int]:
-    """Retorna (contador global, lista por episódio, frames sem task_name)."""
-    global_cnt: Counter = Counter()
-    per_ep: list[tuple[str, Counter, int]] = []
-    missing = 0
-
-    for path in iter_episode_jsons(dataset_dir):
-        with path.open(encoding="utf-8") as f:
-            data = json.load(f)
-        frames = data.get("data", [])
-        ep_cnt: Counter = Counter()
-        for fr in frames:
-            tn = extract_task_name(fr.get("sim_state"))
-            if tn:
-                ep_cnt[tn] += 1
-            else:
-                missing += 1
-        for k, v in ep_cnt.items():
-            global_cnt[k] += v
-        per_ep.append((path.parent.name, ep_cnt, len(frames)))
-
-    return global_cnt, per_ep, missing
 
 
 def main() -> None:
@@ -65,32 +20,46 @@ def main() -> None:
         "--dataset-dir",
         type=Path,
         default=None,
-        help="Pasta pick_cylinder_manipulation (default: <repo>/pick_cylinder_manipulation)",
+        help="Pasta raiz do dataset LeRobot (default: <repo>/pick_cylinder_manipulation_psi)",
     )
-    parser.add_argument("--repo-root", type=Path, default=None, help="Raiz do repositório")
+    parser.add_argument("--repo-root", type=Path, default=None, help="Raiz do reposit\u00f3rio")
     args = parser.parse_args()
     repo = args.repo_root or default_repo_root()
     ds = args.dataset_dir or default_dataset_dir(repo)
 
     print(f"Dataset: {ds}")
-    global_cnt, per_ep, missing = aggregate_task_names(ds)
+    info = load_info(ds)
+    tasks = load_tasks(ds)
+    episodes = load_episodes(ds)
 
-    print("\n=== Por episódio ===")
-    for name, ep_cnt, nframes in per_ep:
-        print(f"  {name}: {nframes} frames | {dict(ep_cnt)}")
+    print(f"  codebase_version: {info.codebase_version}")
+    print(f"  robot_type: {info.robot_type}")
+    print(f"  fps: {info.fps}")
+    print(
+        f"  total_episodes: {info.total_episodes}  total_frames: {info.total_frames}  "
+        f"total_tasks: {info.total_tasks}"
+    )
 
-    print("\n=== Agregado (contagem de frames por task_name) ===")
+    print("\n=== Tasks (meta/tasks.jsonl) ===")
+    for tidx, t in sorted(tasks.items()):
+        print(f"  [{tidx}] {t.task!r} (cat={t.category!r})")
+
+    print("\n=== Por epis\u00f3dio (meta/episodes.jsonl) ===")
+    for ep in episodes:
+        names = [tasks[t].task if t in tasks else f"task_{t}" for t in ep.tasks]
+        print(
+            f"  episode_{ep.episode_index:06d}: {ep.length} frames | tasks={names} "
+            f"| instruction={ep.instruction!r}"
+        )
+
+    global_cnt, _ = aggregate_task_frame_counts(episodes, tasks)
+    print("\n=== Agregado (frames por task) ===")
     for k, v in global_cnt.most_common():
         print(f"  {k}: {v}")
 
-    if missing:
-        print(f"\nFrames sem task_name: {missing}")
-    else:
-        print("\nFrames sem task_name: 0")
-
     if len(global_cnt) == 1:
         only = next(iter(global_cnt.keys()))
-        print(f"\nConclusão: 100% dos frames com task_name = {only!r}")
+        print(f"\nConclus\u00e3o: 100% dos frames pertencem \u00e0 task {only!r}")
 
 
 if __name__ == "__main__":

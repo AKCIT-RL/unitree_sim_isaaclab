@@ -1,9 +1,12 @@
-"""Resolve caminhos relativos à raiz do repositório."""
+"""Resolve caminhos relativos à raiz do repositório (dataset LeRobot v2.1)."""
 
 from __future__ import annotations
 
 import os
 from pathlib import Path
+
+# Nome canônico da pasta do dataset (LeRobot v2.1).
+DATASET_DIRNAME = "pick_cylinder_manipulation_psi"
 
 
 def default_repo_root() -> Path:
@@ -19,5 +22,21 @@ def default_checkpoint(repo: Path) -> Path:
 
 
 def default_dataset_dir(repo: Path) -> Path:
-    return repo / "pick_cylinder_manipulation"
+    """Pasta raiz do dataset LeRobot (contém `data/`, `meta/`, `videos/`)."""
+    env = os.environ.get("UNITREE_SIM_DATASET_DIR")
+    if env:
+        return Path(env).resolve()
+    return repo / DATASET_DIRNAME
+
+
+def meta_dir(dataset_dir: Path) -> Path:
+    return dataset_dir / "meta"
+
+
+def data_dir(dataset_dir: Path) -> Path:
+    return dataset_dir / "data"
+
+
+def videos_dir(dataset_dir: Path) -> Path:
+    return dataset_dir / "videos"
 

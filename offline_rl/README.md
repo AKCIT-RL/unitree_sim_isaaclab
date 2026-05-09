@@ -48,12 +48,20 @@ Opções relevantes:
 
 ## Análise / debugging
 
+Os utilitários assumem o dataset no formato **LeRobot v2.1**
+(`pick_cylinder_manipulation_psi/` na raiz do repositório, com
+`meta/`, `data/chunk-XXX/*.parquet` e `videos/chunk-XXX/<cam>/*.mp4`).
+
 ```bash
 cd offline_rl/bc_policy_analysis
 uv sync
-uv run bc-inspect-checkpoint     # estrutura e shapes
-uv run bc-analyze-dims           # dataset × checkpoint
+uv run bc-verify-dataset         # totais, tasks e episódios
+uv run bc-inspect-checkpoint     # estrutura e shapes do .pth
+uv run bc-analyze-dims           # states/action × checkpoint
 uv run bc-full-report            # gera ../BC_ANALYSIS_REPORT.md
 ```
+
+Para apontar para outro caminho de dataset use a variável
+`UNITREE_SIM_DATASET_DIR=/caminho/para/outro_dataset` ou `--dataset-dir`.
 
 Detalhes em [`bc_policy_analysis/README.md`](bc_policy_analysis/README.md).

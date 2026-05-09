@@ -1,4 +1,4 @@
-"""Compara dimensões inferidas do checkpoint com o primeiro frame do dataset."""
+"""Compara dimens\u00f5es do checkpoint com `states`/`action` do dataset LeRobot."""
 
 from __future__ import annotations
 
@@ -9,10 +9,9 @@ from pathlib import Path
 import torch
 
 from bc_policy_analysis.dataset_vectors import (
-    ORDER_KEYS,
-    concat_action_lengths,
-    concat_state_lengths,
-    first_frame_from_episode,
+    ACTION_KEY,
+    STATE_KEY,
+    dataset_dims,
 )
 from bc_policy_analysis.inspect_checkpoint import _find_state_dict, infer_linear_io_shapes
 from bc_policy_analysis.paths import (
@@ -20,7 +19,6 @@ from bc_policy_analysis.paths import (
     default_dataset_dir,
     default_repo_root,
 )
-from bc_policy_analysis.verify_dataset import iter_episode_jsons
 
 
 def analyze_dims_to_string(
@@ -35,30 +33,18 @@ def analyze_dims_to_string(
     def p(*a, **k):
         print(*a, **k, file=buf)
 
-    paths = iter_episode_jsons(dataset_dir)
-    if not paths:
-        p(f"Nenhum episode_*/data.json em {dataset_dir}")
+    if not (dataset_dir / "meta" / "info.json").is_file():
+        p(f"Dataset LeRobot n\u00e3o encontrado em {dataset_dir} (faltando meta/info.json).")
         return buf.getvalue()
 
-    fr = first_frame_from_episode(paths[0])
-    if not fr:
-        p("Dataset sem frames.")
-        return buf.getvalue()
+    dims = dataset_dims(dataset_dir)
+    state_dim = dims["state_dim"]
+    action_dim = dims["action_dim"]
 
-    st = concat_state_lengths(fr)
-    ac = concat_action_lengths(fr)
-
-    p(
-        f"=== Dataset (primeiro frame de {paths[0].parent.name} "
-        f"em {dataset_display or dataset_dir}) ==="
-    )
-    p("Ordem de concatenação sugerida:", ORDER_KEYS)
-    for k in ORDER_KEYS:
-        p(f"  states.{k} qpos len: {st[k]}")
-    p(f"  TOTAL state qpos: {st['total_state_qpos']}")
-    for k in ORDER_KEYS:
-        p(f"  actions.{k} qpos len: {ac[k]}")
-    p(f"  TOTAL action qpos: {ac['total_action_qpos']}")
+    p(f"=== Dataset LeRobot ({dataset_display or dataset_dir}) ===")
+    p(f"  fps: {dims['fps']}  episodes: {dims['total_episodes']}  frames: {dims['total_frames']}")
+    p(f"  {STATE_KEY}.dim: {state_dim}")
+    p(f"  {ACTION_KEY}.dim: {action_dim}")
 
     p("\n=== Checkpoint ===", f"({ckpt_display or ckpt})")
     obj = torch.load(ckpt, map_location="cpu", weights_only=False)
@@ -66,28 +52,28 @@ def analyze_dims_to_string(
     if sd is None and isinstance(obj, dict):
         sd = obj if all(isinstance(v, torch.Tensor) for v in obj.values()) else None
     if not sd:
-        p("Não foi possível ler state_dict.")
+        p("N\u00e3o foi poss\u00edvel ler state_dict.")
         return buf.getvalue()
 
     fin, fout = infer_linear_io_shapes(sd)
-    p(f"Heurística Linear: dim_in={fin}, dim_out={fout}")
+    p(f"Heur\u00edstica Linear: dim_in={fin}, dim_out={fout}")
 
-    p("\n=== Checagens rápidas ===")
-    if fin is not None:
-        if fin == st["total_state_qpos"]:
-            p("OK: dim_in coincide com soma de states qpos (observação BC típica).")
+    p("\n=== Checagens r\u00e1pidas ===")
+    if fin is not None and state_dim is not None:
+        if fin == state_dim:
+            p(f"OK: dim_in coincide com {STATE_KEY}.dim ({state_dim}).")
         else:
             p(
-                f"AVISO: dim_in ({fin}) != total state qpos ({st['total_state_qpos']}). "
-                "Pode haver histórico, features extra, ou normalização embutida."
+                f"AVISO: dim_in ({fin}) != {STATE_KEY}.dim ({state_dim}). "
+                "Pode haver hist\u00f3rico, features extra (imagem) ou mismatch de schema."
             )
-    if fout is not None:
-        if fout == ac["total_action_qpos"]:
-            p("OK: dim_out coincide com soma de actions qpos.")
+    if fout is not None and action_dim is not None:
+        if fout == action_dim:
+            p(f"OK: dim_out coincide com {ACTION_KEY}.dim ({action_dim}).")
         else:
             p(
-                f"AVISO: dim_out ({fout}) != total action qpos ({ac['total_action_qpos']}). "
-                "Confira se a rede prediz subconjunto ou deltas."
+                f"AVISO: dim_out ({fout}) != {ACTION_KEY}.dim ({action_dim}). "
+                "Confira se a rede prediz subconjunto, deltas ou mant\u00e9m schema antigo."
             )
     return buf.getvalue()
 

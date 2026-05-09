@@ -1,25 +1,42 @@
-"""Texto fixo: gap sim_main / ActionProvider e contrato proprioceptivo."""
+"""Texto fixo: gap sim_main / ActionProvider e contrato com dataset LeRobot."""
 
 DEPLOY_GAP_MD = """
-## Integração no simulador (gap atual)
+## Integra\u00e7\u00e3o no simulador
 
-- `action_provider/create_action_provider.py` só trata `dds`, `dds_wholebody` e `replay`. Não há ramo `policy`.
-- `sim_main.py` força `dds_wholebody` quando `Wholebody` está no nome da task **ou** `--enable_wholebody_dds`; para `Isaac-PickPlace-Cylinder-G129-Dex1-Joint` isso **não** ocorre — o fluxo padrão é `dds`.
-- Para rodar o `.pth` no Isaac, é necessário um **novo** `ActionProvider` (ou equivalente) que:
-  1. Leia observações proprioceptivas do env no **mesmo formato** do treino.
-  2. Execute `policy(obs)` e escreva o vetor de ação no `action_manager`.
+- `action_provider/create_action_provider.py` agora roteia `--action_source policy`
+  para `offline_rl.action_provider_bc_torch.TorchBCActionProvider`.
+- O provider pega a observa\u00e7\u00e3o atual via `PolicyProfile.build_observation(env)`
+  (em `offline_rl/policy_profiles/`) e converte a sa\u00edda em offset de
+  `JointPositionAction` com `scatter_action_offset`.
+- Para uma nova task: registre uma classe `PolicyProfile` cujas `obs_dim`/`action_dim`
+  batam com `states`/`action` do dataset LeRobot usado no treino.
 
-## Contrato propriocepção (sem imagem)
+## Contrato com o dataset LeRobot v2.1
 
-Ordem sugerida alinhada ao `data.json` do dataset:
+Cada parquet (`data/chunk-XXX/episode_NNNNNN.parquet`) cont\u00e9m:
 
-1. `states.left_arm.qpos`
-2. `states.right_arm.qpos`
-3. `states.left_ee.qpos`
-4. `states.right_ee.qpos`
-5. `states.body.qpos`
+| coluna       | tipo            | descri\u00e7\u00e3o |
+|--------------|-----------------|------------|
+| `states`     | list<float32>   | vetor proprioceptivo (dim conferida em `meta/stats.json`) |
+| `action`     | list<float32>   | vetor de a\u00e7\u00e3o |
+| `timestamp`  | float32         | tempo (s) |
+| `frame_index`| int64           | \u00edndice dentro do epis\u00f3dio |
+| `episode_index` | int64        | \u00edndice global do epis\u00f3dio |
+| `index`      | int64           | \u00edndice global do frame |
+| `task_index` | int64           | refer\u00eancia para `meta/tasks.jsonl` |
+| `next.done`  | bool            | flag de fim de epis\u00f3dio |
 
-Confirmar com `bc-analyze-dims` se `dim_in` da rede coincide com a soma desses comprimentos. Idem para ações (`actions.*.qpos`) vs `dim_out`.
+Metadados:
 
-**Normalização:** este checkpoint inclui `norm_stats` (ex.: `state_mean` / `state_std` típicos). Na inferência, aplicar a mesma normalização ao vetor de observação antes do forward da MLP, e desnormalizar a saída se o treino usou alvo normalizado (confirmar no script de treino).
+- `meta/info.json` \u2014 `fps`, `total_episodes`, `total_frames`, layout dos paths.
+- `meta/episodes.jsonl` \u2014 1 linha por epis\u00f3dio (`length`, `tasks`, `instruction`).
+- `meta/tasks.jsonl` \u2014 mapa `task_index -> task_name`.
+- `meta/stats.json` \u2014 `mean/std/min/max/q01/q99` por feature; **fonte oficial das
+  estat\u00edsticas de normaliza\u00e7\u00e3o** que o checkpoint deve carregar em `norm_stats`.
+
+V\u00eddeos auxiliares (RGB egoc\u00eantrico) ficam em
+`videos/chunk-XXX/<cam>/episode_NNNNNN.mp4` no `fps` declarado em `info.json`.
+
+**Normaliza\u00e7\u00e3o:** o checkpoint precisa de `norm_stats` com `state_mean`,
+`state_std`, `action_mean`, `action_std` consistentes com `meta/stats.json`.
 """.strip()

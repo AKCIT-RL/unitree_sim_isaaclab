@@ -1,27 +1,40 @@
-# Relatório BC policy / dataset
+# Relatório BC policy / dataset (LeRobot v2.1)
 
-Gerado por `tools/bc_policy_analysis` (`uv run bc-full-report`).
+Gerado por `offline_rl/bc_policy_analysis` (`uv run bc-full-report`).
 
-## 1. Dataset — task_name agregado
+## 1. Dataset — metadados LeRobot
 
-Dataset: `pick_cylinder_manipulation`
+Dataset: `pick_cylinder_manipulation_psi`
 
-- **episode_0001**: 4479 frames — {'Isaac-PickPlace-Cylinder-G129-Dex1-Joint': 4479}
-- **episode_0002**: 1895 frames — {'Isaac-PickPlace-Cylinder-G129-Dex1-Joint': 1895}
-- **episode_0003**: 3925 frames — {'Isaac-PickPlace-Cylinder-G129-Dex1-Joint': 3925}
+- codebase_version: `v2.1`  
+- robot_type: `g1_manipulation`  
+- fps: **30**  
+- episodes: **3**  frames: **10299**  tasks: **1**
 
-**Agregado:**
+**Tasks:**
 
-- `Isaac-PickPlace-Cylinder-G129-Dex1-Joint`: **10299** frames
+- `[0]` `pick_cylinder` (categoria: `manipulation`)
 
-Frames sem `task_name`: 0
+**Por episódio:**
 
+- episode_000000: 4479 frames — tasks=['pick_cylinder'] — instruction=`pick_cylinder`
+- episode_000001: 1895 frames — tasks=['pick_cylinder'] — instruction=`pick_cylinder`
+- episode_000002: 3925 frames — tasks=['pick_cylinder'] — instruction=`pick_cylinder`
+
+**Agregado (frames por task):**
+
+- `pick_cylinder`: **10299** frames
+
+**Dimensões do parquet (`meta/stats.json`):**
+
+- `states.dim`: **32**
+- `action.dim`: **36**
 
 ## 2. Checkpoint — inspeção e dimensões
 
 ```text
 
-Checkpoint: bc_policy(2).pth
+Checkpoint: offline_rl/bc_policy(2).pth
 Tipo raiz: dict
 Chaves top-level: ['model_state_dict', 'norm_stats', 'policy_type', 'epoch', 'best_loss']
   meta policy_type: str 'deterministic'
@@ -42,27 +55,17 @@ State dict: 8 tensores
   dim_in (estimada):  51
   dim_out (estimada): 19
 
-=== Dataset (primeiro frame de episode_0001 em pick_cylinder_manipulation) ===
-Ordem de concatenação sugerida: ('left_arm', 'right_arm', 'left_ee', 'right_ee', 'body')
-  states.left_arm qpos len: 7
-  states.right_arm qpos len: 7
-  states.left_ee qpos len: 1
-  states.right_ee qpos len: 1
-  states.body qpos len: 35
-  TOTAL state qpos: 51
-  actions.left_arm qpos len: 7
-  actions.right_arm qpos len: 7
-  actions.left_ee qpos len: 1
-  actions.right_ee qpos len: 1
-  actions.body qpos len: 3
-  TOTAL action qpos: 19
+=== Dataset LeRobot (pick_cylinder_manipulation_psi) ===
+  fps: 30  episodes: 3  frames: 10299
+  states.dim: 32
+  action.dim: 36
 
-=== Checkpoint === (bc_policy(2).pth)
+=== Checkpoint === (offline_rl/bc_policy(2).pth)
 Heurística Linear: dim_in=51, dim_out=19
 
 === Checagens rápidas ===
-OK: dim_in coincide com soma de states qpos (observação BC típica).
-OK: dim_out coincide com soma de actions qpos.
+AVISO: dim_in (51) != states.dim (32). Pode haver histórico, features extra (imagem) ou mismatch de schema.
+AVISO: dim_out (19) != action.dim (36). Confira se a rede prediz subconjunto, deltas ou mantém schema antigo.
 
 ```
 
@@ -71,7 +74,7 @@ OK: dim_out coincide com soma de actions qpos.
 
 ```text
 
-Arquivo: /home/marcos_paulo/Documents/unitree_sim_isaaclab/bc_policy(2).pth (2252067 bytes)
+Arquivo: /home/marcos/Documentos/unitree_sim_isaaclab/offline_rl/bc_policy(2).pth (2252067 bytes)
 Strings ASCII (len>=4): 26348
 Strings com palavras-chave: 0
 
@@ -80,27 +83,44 @@ Nenhuma string relevante encontrada (comum em checkpoints só numéricos).
 ```
 
 
-## 4. Deploy e contrato proprioceptivo
+## 4. Deploy e contrato com o dataset
 
-## Integração no simulador (gap atual)
+## Integração no simulador
 
-- `action_provider/create_action_provider.py` só trata `dds`, `dds_wholebody` e `replay`. Não há ramo `policy`.
-- `sim_main.py` força `dds_wholebody` quando `Wholebody` está no nome da task **ou** `--enable_wholebody_dds`; para `Isaac-PickPlace-Cylinder-G129-Dex1-Joint` isso **não** ocorre — o fluxo padrão é `dds`.
-- Para rodar o `.pth` no Isaac, é necessário um **novo** `ActionProvider` (ou equivalente) que:
-  1. Leia observações proprioceptivas do env no **mesmo formato** do treino.
-  2. Execute `policy(obs)` e escreva o vetor de ação no `action_manager`.
+- `action_provider/create_action_provider.py` agora roteia `--action_source policy`
+  para `offline_rl.action_provider_bc_torch.TorchBCActionProvider`.
+- O provider pega a observação atual via `PolicyProfile.build_observation(env)`
+  (em `offline_rl/policy_profiles/`) e converte a saída em offset de
+  `JointPositionAction` com `scatter_action_offset`.
+- Para uma nova task: registre uma classe `PolicyProfile` cujas `obs_dim`/`action_dim`
+  batam com `states`/`action` do dataset LeRobot usado no treino.
 
-## Contrato propriocepção (sem imagem)
+## Contrato com o dataset LeRobot v2.1
 
-Ordem sugerida alinhada ao `data.json` do dataset:
+Cada parquet (`data/chunk-XXX/episode_NNNNNN.parquet`) contém:
 
-1. `states.left_arm.qpos`
-2. `states.right_arm.qpos`
-3. `states.left_ee.qpos`
-4. `states.right_ee.qpos`
-5. `states.body.qpos`
+| coluna       | tipo            | descrição |
+|--------------|-----------------|------------|
+| `states`     | list<float32>   | vetor proprioceptivo (dim conferida em `meta/stats.json`) |
+| `action`     | list<float32>   | vetor de ação |
+| `timestamp`  | float32         | tempo (s) |
+| `frame_index`| int64           | índice dentro do episódio |
+| `episode_index` | int64        | índice global do episódio |
+| `index`      | int64           | índice global do frame |
+| `task_index` | int64           | referência para `meta/tasks.jsonl` |
+| `next.done`  | bool            | flag de fim de episódio |
 
-Confirmar com `bc-analyze-dims` se `dim_in` da rede coincide com a soma desses comprimentos. Idem para ações (`actions.*.qpos`) vs `dim_out`.
+Metadados:
 
-**Normalização:** este checkpoint inclui `norm_stats` (ex.: `state_mean` / `state_std` típicos). Na inferência, aplicar a mesma normalização ao vetor de observação antes do forward da MLP, e desnormalizar a saída se o treino usou alvo normalizado (confirmar no script de treino).
+- `meta/info.json` — `fps`, `total_episodes`, `total_frames`, layout dos paths.
+- `meta/episodes.jsonl` — 1 linha por episódio (`length`, `tasks`, `instruction`).
+- `meta/tasks.jsonl` — mapa `task_index -> task_name`.
+- `meta/stats.json` — `mean/std/min/max/q01/q99` por feature; **fonte oficial das
+  estatísticas de normalização** que o checkpoint deve carregar em `norm_stats`.
+
+Vídeos auxiliares (RGB egocêntrico) ficam em
+`videos/chunk-XXX/<cam>/episode_NNNNNN.mp4` no `fps` declarado em `info.json`.
+
+**Normalização:** o checkpoint precisa de `norm_stats` com `state_mean`,
+`state_std`, `action_mean`, `action_std` consistentes com `meta/stats.json`.
 

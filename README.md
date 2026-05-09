@@ -266,6 +266,17 @@ offline_rl/
 └── bc_policy_analysis/             # uv project with checkpoint/dataset utilities
 ```
 
+The analysis tools assume the dataset is in **LeRobot v2.1** layout (default folder:
+`pick_cylinder_manipulation_psi/` at the repository root, override with the
+`UNITREE_SIM_DATASET_DIR` environment variable):
+
+```
+pick_cylinder_manipulation_psi/
+├── meta/{info.json, episodes.jsonl, tasks.jsonl, stats.json}
+├── data/chunk-XXX/episode_NNNNNN.parquet     # states, action, timestamp, ...
+└── videos/chunk-XXX/<cam>/episode_NNNNNN.mp4
+```
+
 Quick run (from the repository root, with the Isaac Lab env active):
 
 ```bash
