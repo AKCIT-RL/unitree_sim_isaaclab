@@ -280,13 +280,28 @@ pick_cylinder_manipulation_psi/
 Quick run (from the repository root, with the Isaac Lab env active):
 
 ```bash
+# state-only checkpoint
 python sim_main.py \
   --task Isaac-PickPlace-Cylinder-G129-Dex1-Joint \
   --action_source policy \
   --policy ./offline_rl/bc_policy\(2\).pth \
   --enable_cameras --enable_dex1_dds --robot_type g129 \
   --policy_device cuda:0
+
+# vision checkpoint (ResNet18 + state)
+python sim_main.py \
+  --task Isaac-PickPlace-Cylinder-G129-Dex1-Joint \
+  --action_source policy \
+  --policy ./offline_rl/bc_vision_psi_policy.pth \
+  --policy_profile pickplace_cylinder_psi_vision \
+  --enable_cameras --enable_dex1_dds --robot_type g129 \
+  --policy_device cuda:0
 ```
+
+`--policy_uses_vision auto|true|false` toggles the vision-enabled
+`TorchVisionBCActionProvider` (default `auto` sniffs the checkpoint for
+`vision_encoder.*` tensors). Vision checkpoints additionally read the
+`front_camera` from `env.scene`, so `--enable_cameras` is mandatory.
 
 To add a new task / checkpoint, register a profile in
 [`offline_rl/policy_profiles/`](offline_rl/policy_profiles/) and pass `--policy_profile <key>`

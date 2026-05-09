@@ -9,6 +9,9 @@ from offline_rl.policy_profiles.pickplace_cylinder_dex1_joint import (
     TASK_ID as PICKPLACE_CYLINDER_DEX1_JOINT_TASK_ID,
     PickPlaceCylinderDex1JointProfile,
 )
+from offline_rl.policy_profiles.pickplace_cylinder_psi_vision import (
+    PickPlaceCylinderPsiVisionProfile,
+)
 
 if TYPE_CHECKING:
     from offline_rl.policy_profiles.profile_base import PolicyProfile
@@ -16,6 +19,7 @@ if TYPE_CHECKING:
 _REGISTRY: dict[str, type] = {
     PICKPLACE_CYLINDER_DEX1_JOINT_TASK_ID: PickPlaceCylinderDex1JointProfile,
     "pickplace_cylinder_dex1_joint": PickPlaceCylinderDex1JointProfile,
+    "pickplace_cylinder_psi_vision": PickPlaceCylinderPsiVisionProfile,
 }
 
 
@@ -43,4 +47,5 @@ __all__ = [
     "resolve_profile",
     "PICKPLACE_CYLINDER_DEX1_JOINT_TASK_ID",
     "PickPlaceCylinderDex1JointProfile",
+    "PickPlaceCylinderPsiVisionProfile",
 ]

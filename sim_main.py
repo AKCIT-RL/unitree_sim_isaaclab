@@ -75,6 +75,13 @@ parser.add_argument(
     default=None,
     help="torch device for BC inference (default: same as env, e.g. cuda:0 or cpu)",
 )
+parser.add_argument(
+    "--policy_uses_vision",
+    type=str,
+    default="auto",
+    choices=["auto", "true", "false"],
+    help="force vision/non-vision BC provider; 'auto' detects from the checkpoint state_dict",
+)
 parser.add_argument("--reward_interval", type=int, default=10, help="step interval for reward calculation")
 parser.add_argument("--enable_wholebody_dds", action="store_true", default=False, help="enable wh dds")
 
