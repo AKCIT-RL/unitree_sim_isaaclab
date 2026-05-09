@@ -12,7 +12,7 @@ from __future__ import annotations
 
 import torch
 
-from policy_profiles.profile_base import PolicyProfile
+from offline_rl.policy_profiles.profile_base import PolicyProfile
 from tasks.common_observations.g1_29dof_state import get_robot_boy_joint_names
 from tasks.common_observations.g1_29dof_state import get_robot_arm_joint_names
 

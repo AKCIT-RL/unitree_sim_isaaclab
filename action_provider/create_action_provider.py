@@ -4,7 +4,7 @@ from action_provider.action_provider_dds import DDSActionProvider
 from action_provider.action_provider_replay import FileActionProviderReplay
 
 from action_provider.action_provider_wh_dds import DDSRLActionProvider
-from action_provider.action_provider_bc_torch import TorchBCActionProvider
+from offline_rl.action_provider_bc_torch import TorchBCActionProvider
 from pathlib import Path
 
 

@@ -10,8 +10,8 @@ import torch
 import torch.nn as nn
 
 from action_provider.action_base import ActionProvider
-from policy_profiles import resolve_profile
-from policy_profiles.profile_base import PolicyProfile
+from offline_rl.policy_profiles import resolve_profile
+from offline_rl.policy_profiles.profile_base import PolicyProfile
 
 
 def _build_sequential_from_state_dict(sd: dict[str, torch.Tensor]) -> nn.Sequential:

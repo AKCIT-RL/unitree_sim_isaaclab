@@ -250,6 +250,39 @@ If you wish to modify lighting or camera parameters, please tune and test the pa
 **Note:** If you are using the simulation together with `xr_teleoperate` for data collection, you need to modify the IP address of the `image_server` in `xr_teleoperate` to match the IP address where the simulation is running.
 
 
+### 2.5 Offline RL / BC policies
+
+All assets needed to **run offline-trained policies (Behavioral Cloning / Offline RL)** are
+grouped under [`offline_rl/`](offline_rl/):
+
+```
+offline_rl/
+├── README.md                       # entry point — read this first
+├── bcpolicy.md                     # PT-BR guide for running inside Docker
+├── BC_ANALYSIS_REPORT.md           # generated checkpoint/dataset analysis
+├── bc_policy(2).pth                # example BC checkpoint (G1 29DoF + Dex1)
+├── action_provider_bc_torch.py     # TorchBCActionProvider (--action_source policy)
+├── policy_profiles/                # per-task obs/action profiles + registry
+└── bc_policy_analysis/             # uv project with checkpoint/dataset utilities
+```
+
+Quick run (from the repository root, with the Isaac Lab env active):
+
+```bash
+python sim_main.py \
+  --task Isaac-PickPlace-Cylinder-G129-Dex1-Joint \
+  --action_source policy \
+  --policy ./offline_rl/bc_policy\(2\).pth \
+  --enable_cameras --enable_dex1_dds --robot_type g129 \
+  --policy_device cuda:0
+```
+
+To add a new task / checkpoint, register a profile in
+[`offline_rl/policy_profiles/`](offline_rl/policy_profiles/) and pass `--policy_profile <key>`
+if the `--task` does not have a default profile yet. See
+[`offline_rl/README.md`](offline_rl/README.md) for the full workflow and analysis tools.
+
+
 ## 3、Task Scene Construction
 
 ### 3.1 Code Structure
@@ -258,6 +291,8 @@ If you wish to modify lighting or camera parameters, please tune and test the pa
 unitree_sim_isaaclab/
 │
 ├── action_provider                   [Action providers, provides interfaces for reading file actions, receiving DDS actions, policy-generated actions, etc. Currently mainly uses DDS-based action acquisition]
+│
+├── offline_rl                        [Offline RL / BC checkpoints, runtime adapter, per-task profiles and analysis tools]
 │
 ├── dds                               [DDS communication module, implements DDS communication for g1, gripper, and three-finger dexterous hand]
 │

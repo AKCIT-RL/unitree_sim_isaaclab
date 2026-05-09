@@ -24,11 +24,11 @@ def main() -> None:
         "--output",
         type=Path,
         default=None,
-        help="Saída Markdown (default: <repo>/BC_ANALYSIS_REPORT.md)",
+        help="Saída Markdown (default: <repo>/offline_rl/BC_ANALYSIS_REPORT.md)",
     )
     args = parser.parse_args()
     repo = (args.repo_root or default_repo_root()).resolve()
-    out = args.output or (repo / "BC_ANALYSIS_REPORT.md")
+    out = args.output or (repo / "offline_rl" / "BC_ANALYSIS_REPORT.md")
     ds = default_dataset_dir(repo)
     ckpt = default_checkpoint(repo)
 

@@ -5,13 +5,13 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from policy_profiles.pickplace_cylinder_dex1_joint import (
+from offline_rl.policy_profiles.pickplace_cylinder_dex1_joint import (
     TASK_ID as PICKPLACE_CYLINDER_DEX1_JOINT_TASK_ID,
     PickPlaceCylinderDex1JointProfile,
 )
 
 if TYPE_CHECKING:
-    from policy_profiles.profile_base import PolicyProfile
+    from offline_rl.policy_profiles.profile_base import PolicyProfile
 
 _REGISTRY: dict[str, type] = {
     PICKPLACE_CYLINDER_DEX1_JOINT_TASK_ID: PickPlaceCylinderDex1JointProfile,

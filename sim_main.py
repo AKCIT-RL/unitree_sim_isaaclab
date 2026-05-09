@@ -67,7 +67,7 @@ parser.add_argument(
     "--policy_profile",
     type=str,
     default=None,
-    help="optional profile key when default for --task is missing (see policy_profiles/)",
+    help="optional profile key when default for --task is missing (see offline_rl/policy_profiles/)",
 )
 parser.add_argument(
     "--policy_device",
