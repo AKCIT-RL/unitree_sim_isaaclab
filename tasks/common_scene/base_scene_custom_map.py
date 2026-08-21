@@ -24,29 +24,29 @@ class CustomMapSceneCfg(InteractiveSceneCfg):
     warehouse = AssetBaseCfg(
         prim_path="{ENV_REGEX_NS}/Warehouse", 
         spawn=UsdFileCfg(
-            usd_path=f"{project_root}/custom_map/IH_basic.usd",
+            usd_path=f"{project_root}/custom_map/IH_fnk2.usd",
         ),
     )
 
     # 2. OBJETOS DINÂMICOS
     # Todos os objetos agora procuram dentro da pasta '/Warehouse' que acabamos de criar acima
-    bins = RigidObjectCfg(
-        prim_path="{ENV_REGEX_NS}/Warehouse/bin_.*",
-        spawn=None, # spawn=None permite o uso do '.*' porque não cria nada novo, apenas pesquisa
-        init_state=RigidObjectCfg.InitialStateCfg(),
-    )
+    # bins = RigidObjectCfg(
+    #     prim_path="/World/envs/env_0/Warehouse/bin_.*",
+    #     spawn=None, # spawn=None permite o uso do '.*' porque não cria nada novo, apenas pesquisa
+    #     init_state=RigidObjectCfg.InitialStateCfg(),
+    # )
 
-    screws = RigidObjectCfg(
-        prim_path="{ENV_REGEX_NS}/Warehouse/screw_95_physics.*",
-        spawn=None,
-        init_state=RigidObjectCfg.InitialStateCfg(),
-    )
+    # screws = RigidObjectCfg(
+    #     prim_path="/World/envs/env_0/Warehouse/screw_95_physics.*",
+    #     spawn=None,
+    #     init_state=RigidObjectCfg.InitialStateCfg(),
+    # )
 
-    t_connectors = RigidObjectCfg(
-        prim_path="{ENV_REGEX_NS}/Warehouse/t_connector_physics.*",
-        spawn=None,
-        init_state=RigidObjectCfg.InitialStateCfg(),
-    )
+    # t_connectors = RigidObjectCfg(
+    #     prim_path="/World/envs/env_0/Warehouse/t_connector_physics.*",
+    #     spawn=None,
+    #     init_state=RigidObjectCfg.InitialStateCfg(),
+    # )
 
     # 3. LUZ E CÂMERA MUNDIAL
     light = AssetBaseCfg(

@@ -130,3 +130,5 @@ ${data}
 # custom map directory
 
 custom_map
+__pycache__/
+*.pyc

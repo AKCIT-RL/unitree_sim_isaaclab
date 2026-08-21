@@ -46,7 +46,7 @@ class ObjectTableSceneCfg(CustomMapSceneCfg):
     """
 
     # G1 29-DoF wholebody robot with dex1 hands
-    robot: ArticulationCfg = G1RobotPresets.g1_29dof_dex1_wholebody(
+    robot: ArticulationCfg = G1RobotPresets.g1_29dof_dex3_wholebody(
         init_pos=(0.0, -3.0, 0.8), # Ajustado para nascer perto dos carrinhos [cite: 12]
         init_rot=(1.0, 0.0, 0.0, 0.0),
     )
@@ -104,9 +104,9 @@ class ObservationsCfg:
         robot_joint_state = ObsTerm(func=mdp.get_robot_boy_joint_states)
 
         # Gripper/hand joint state
-        robot_gripper_state = ObsTerm(func=mdp.get_robot_gipper_joint_states)
+        robot_gripper_state = ObsTerm(func=mdp.get_robot_dex3_joint_states)
 
-        # Camera images from stereo pair
+        # Camera images from stereo pair    
         camera_image = ObsTerm(func=mdp.get_camera_image)
 
         def __post_init__(self):
@@ -153,7 +153,7 @@ class EventCfg:
 
 
 @configclass
-class CustomMapG129Dex1WholebodyEnvCfg(ManagerBasedRLEnvCfg):
+class CustomMapG129Dex3WholebodyEnvCfg(ManagerBasedRLEnvCfg):
     """Complete environment configuration for G1 robot in custom warehouse map
     
     This configuration combines:
