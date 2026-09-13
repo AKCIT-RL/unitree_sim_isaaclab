@@ -13,6 +13,7 @@ import contextlib
 import time
 import sys
 import signal
+import threading
 import torch
 import gymnasium as gym
 from pathlib import Path
@@ -135,6 +136,30 @@ def setup_signal_handlers(controller,dds_manager=None,image_server=None):
             print(f"Failed to stop image server: {e}")
     signal.signal(signal.SIGINT, signal_handler)
     signal.signal(signal.SIGTERM, signal_handler)
+
+
+def setup_restart_hotkey():
+    """Subscribe to F5 in the Isaac Sim application window."""
+    import carb
+    import omni.appwindow
+
+    restart_requested = threading.Event()
+    input_interface = carb.input.acquire_input_interface()
+    app_window = omni.appwindow.get_default_app_window()
+
+    def on_keyboard_event(event, *_args):
+        if (
+            event.type == carb.input.KeyboardEventType.KEY_PRESS
+            and event.input == carb.input.KeyboardInput.F5
+        ):
+            print("[KEY] F5 pressed: restarting environment")
+            restart_requested.set()
+
+    subscription = input_interface.subscribe_to_keyboard_events(
+        app_window.get_keyboard(), on_keyboard_event
+    )
+    print("[KEY] F5: restart environment")
+    return restart_requested, subscription
 
 
 
@@ -440,11 +465,16 @@ def main():
         setup_signal_handlers(controller)
         
     print("Note: The DDS in Sim transmits messages on channel 1. Please ensure that other DDS instances use the same channel for message exchange by setting: ChannelFactoryInitialize(1).")
+    restart_requested = None
+    restart_subscription = None
     try:
         # start controller - start asynchronous components
         print("========= start controller =========")
         controller.start()
         print("========= start controller success =========")
+
+        if not args_cli.headless and not args_cli.no_render:
+            restart_requested, restart_subscription = setup_restart_hotkey()
         
         # main loop - execute in main thread to support rendering
         last_stats_time = time.time()
@@ -461,6 +491,12 @@ def main():
             while simulation_app.is_running() and controller.is_running:
                 current_time = time.time()
                 loop_count += 1
+                if restart_requested is not None and restart_requested.is_set():
+                    print("[KEY] Restarting environment")
+                    env.sim.reset()
+                    env.reset()
+                    restart_requested.clear()
+                    continue
                 if not args_cli.replay_data:
                     try:
                         env_state = env.scene.get_state()
@@ -581,6 +617,8 @@ def main():
     finally:
         # clean up resources
         print("\nclean up resources...")
+        if restart_subscription is not None:
+            del restart_subscription
         controller.cleanup()
         image_server.stop()
         env.close()
