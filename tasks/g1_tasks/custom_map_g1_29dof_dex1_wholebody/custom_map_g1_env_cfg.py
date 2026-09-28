@@ -64,6 +64,8 @@ class ObjectTableSceneCfg(CustomMapSceneCfg):
     # Stereo vision: right camera
     head_camera_right = CameraPresets.g1_head_camera_right()
 
+    front_camera = CameraPresets.g1_front_camera()
+
 
 ##
 # MDP settings
